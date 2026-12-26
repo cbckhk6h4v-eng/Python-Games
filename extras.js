@@ -34,7 +34,23 @@ function homeExtras() {
     ['projects', 'Real-life projects', 'Build a bill splitter, a budget tracker and a password checker.', c('projects'), '#1d4bb5', '#fff'], ['builds', 'Build your own game', 'Make a guessing game or a quiz, step by step, then share it.', c('builds'), '#ff7ac0', '#1d1233'],
     ['free-1', 'Free play', 'A blank page for trying out any idea.', 'Open it', '#1d1233', '#fff'], ['skills', 'Skill map and certificates', 'See what you’ve learned and what’s left.', `${flat.filter(x => S.done[x.id]).length} of ${flat.length - 1} levels solved`, '#6d3fa0', '#fff']
   ].map(([to, t, p, s, bg, fg]) => `<a href="#${to}" style="background:${bg};color:${fg}"><h2>${t}</h2><p>${p}</p><span>${s}</span></a>`).join('');
-  $('foot').innerHTML = (synced ? 'Your progress is saved to your Claude account.' : 'Your progress is saved on this device.') + ' <a href="#progress">Move it to another device</a>' + (web && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone ? ' or <a href="#install">install the app</a>.' : '.');
+  $('foot').innerHTML = (synced ? 'Your progress is saved to your Claude account.' : atRisk() ? 'Your progress is saved in this browser. ' + riskText : 'Your progress is saved on this device.') + ' <a href="#progress">Back it up or move it</a>' + (atRisk() ? ' or <a href="#install">install the app</a>.' : '.');
+  keepBanner();
+}
+
+// ---- keeping progress safe ----
+// Browsers on iPhone and iPad, and Safari on a Mac, can clear a site's saved data after about a week without a visit.
+// Apps on the Home Screen or in the Dock are exempt. https://webkit.org/tracking-prevention/
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints > 1 || /Version\/[\d.]+ Safari/.test(navigator.userAgent));
+const atRisk = () => web && !installed();
+const riskText = apple ? 'Safari can delete it if you don’t visit for about a week.' : 'It can be lost if your browser data is cleared.';
+const keepNote = () => atRisk() ? `<p class="keepline">Your progress is saved in this browser. ${riskText} <a href="#install">Install the app to keep it</a></p>` : '';
+function keepBanner() {
+  const solvedAny = Object.keys(S.done).length, seen = store.get('kept', 0); $('keep').hidden = !(atRisk() && solvedAny && today() - seen >= 14);
+  if ($('keep').hidden) return;
+  $('keep').innerHTML = `<div class="wrap"><div><h2>Keep your progress</h2><p>It’s saved only in this browser. ${riskText} Installing the app ${apple ? 'prevents that' : 'makes that less likely'}, and a backup code lets you restore it anywhere.</p></div><div class="acts"><a class="go" href="#install">Install the app</a><button class="alt" id="kback">Copy a backup code</button><button class="alt" id="khide">Not now</button></div></div>`;
+  $('kback').onclick = e => copy(pack(JSON.stringify(S)), e.target); $('khide').onclick = () => { store.set('kept', today()); $('keep').hidden = true; };
 }
 
 // ---- pages ----
@@ -48,8 +64,9 @@ const PAGES = {
   bugs(el) { el.innerHTML = '<h1>Fix the bug</h1><p>Programmers spend a lot of their time finding out why code doesn’t work. Run each one, read what goes wrong, then repair it.</p>' + TIERS.map((t, k) => `<h2>${t}</h2><div class="rows">${flat.filter(x => x.g.id === 'bugs' && x.l.tier === k).map(x => row(x, x.i + 1)).join('')}</div>`).join(''); },
   predict: el => whenPy(el, () => predictGame(el)), find: startQuiz, skills: skillMap, progress: progressPage,
   install(el) {
-    el.innerHTML = `<h1>Install the app</h1><p>It gets its own icon, opens full screen and works without internet.</p>${prompter ? '<button id="inst">Install now</button>' : ''}<div class="rows"></div>
-    <h2>iPhone or iPad</h2><p>Open this page in Safari. Tap Share, then Add to Home Screen. Progress made in Safari doesn’t carry over to the installed app, so <a href="#progress">move it across</a> if you’ve already started.</p><h2>Android</h2><p>In Chrome, open the menu and tap Add to Home screen or Install app.</p><h2>Laptop</h2><p>In Chrome or Edge, click the install icon at the right of the address bar. In Safari on a Mac, choose File, then Add to Dock.</p>`;
+    el.innerHTML = `<h1>Install the app</h1><p>It gets its own icon, opens full screen and works without internet.</p>${prompter ? '<button id="inst">Install now</button>' : ''}${Object.keys(S.done).length ? '<h2>First, bring your progress</h2><p>The installed app can start empty. Copy your code now, then open the app, tap “Back it up or move it” at the bottom of the home screen, and paste it in.</p><p><button id="icopy">Copy my progress code</button></p>' : ''}
+    <h2>iPhone or iPad</h2><p>Open this page in Safari. Tap Share, then Add to Home Screen. Safari can delete a website’s saved progress after about a week without a visit, but not an installed app’s.</p><h2>Android</h2><p>In Chrome, open the menu and tap Add to Home screen or Install app.</p><h2>Laptop</h2><p>In Chrome or Edge, click the install icon at the right of the address bar. In Safari on a Mac, choose File, then Add to Dock.</p>`;
+    if ($('icopy')) $('icopy').onclick = e => copy(pack(JSON.stringify(S)), e.target);
     if (prompter) $('inst').onclick = async () => { prompter.prompt(); await prompter.userChoice; prompter = null; location.hash = 'home'; };
   }
 };
@@ -76,7 +93,7 @@ function startQuiz(el) {
   const right = []; (function next() {
     const n = right.length;
     if (n === QUIZ.length) {
-      const p = place(right), x = core.find(c => c.l.tier === p && !S.done[c.id]) || core[0]; S.place = p; save('place');
+      const p = place(right), x = p ? core.find(c => c.l.tier === p && !S.done[c.id]) || core[0] : nextUp() || path[0]; S.place = p; save('place');
       el.innerHTML = `<h1>Start at ${TIERS[p].toLowerCase()}</h1><p>You got ${right.filter(Boolean).length} of ${QUIZ.length}. ${['The first levels assume no experience and build up quickly.', 'You know the basics, so you can skip the first tier. It’s still there if you want a refresher.', 'You already read Python well. Go straight to mazes, dictionaries and functions that return.'][p]}</p><div class="acts"><a class="go" href="#${x.id}">Start with ${x.l.t}</a><a class="find" href="#home">See everything</a></div>`; return;
     }
     askOne(el, `<h1>Find your level</h1><p>Question ${n + 1} of ${QUIZ.length}. If you’re not sure, say so, because guessing could start you too high.</p>`, QUIZ[n], QUIZ[n].a, ok => { right.push(ok); setTimeout(next, 150); }, true);
@@ -130,7 +147,7 @@ function merge(raw) { // adds another device's progress to this one; the newer c
   S.best = Math.max(S.best, d.best); S.place = Math.max(S.place, d.place); S.name ||= d.name; return true;
 }
 function progressPage(el) {
-  el.innerHTML = `<h1>Move your progress</h1><p>${synced ? 'In Claude, your progress already follows your account. Use this to move it to or from the website version.' : 'Copy this code, open the app on your other device and paste it in there. Nothing is lost: the two sets of progress are combined.'}</p><h2>From this device</h2><p><button id="pcopy">Copy my progress code</button></p><h2>To this device</h2><p><label for="pin">Paste a progress code</label><textarea class="t" id="pin" rows="3" spellcheck="false" autocapitalize="none"></textarea></p><p><button id="pload">Add this progress</button></p><p id="pres" role="status"></p>`;
+  el.innerHTML = `<h1>Back up or move your progress</h1><p>${synced ? 'In Claude, your progress already follows your account. Use this to move it to or from the website version.' : 'Copy this code and keep it somewhere safe, such as a note. To move, open the app on your other device and paste it in there. The two sets of progress are combined, so nothing is lost.'}</p><h2>From this device</h2><p><button id="pcopy">Copy my progress code</button></p><h2>To this device</h2><p><label for="pin">Paste a progress code</label><textarea class="t" id="pin" rows="3" spellcheck="false" autocapitalize="none"></textarea></p><p><button id="pload">Add this progress</button></p><p id="pres" role="status"></p>`;
   $('pcopy').onclick = e => copy(pack(JSON.stringify(S)), e.target);
   $('pload').onclick = () => { let d = null; try { d = JSON.parse(unpack($('pin').value.trim())); } catch {} const ok = d && merge(d); if (ok) save(...Object.keys(KEYS)); $('pres').textContent = ok ? `Added. You now have ${plural2(flat.filter(x => S.done[x.id]).length, 'level')} solved.` : 'That code doesn’t look right. Copy the whole code and try again.'; };
 }
@@ -145,7 +162,7 @@ function openExtras(x) {
   chat = []; $('tutor').hidden = true; x.f0 = (S.stats[x.id] || { f: 0 }).f; $('ask').hidden = x.g.id === 'shared'; $('share').hidden = !x.l.share; $('share').textContent = web ? 'Copy a link to share' : 'Copy the code to share';
   const ex = x.l.examples; $('examples').hidden = !ex; if (ex) $('examples').innerHTML = '<span class="small">Try an example:</span>' + Object.keys(ex).map(k => `<button data-e="${k}">${k}</button>`).join('');
 }
-$('examples').onclick = e => { const k = e.target.dataset.e; if (!k) return; code.value = cur.l.examples[k]; changed(); };
+$('examples').onclick = e => { const k = e.target.dataset.e; if (!k) return; replaceCode(cur.l.examples[k], 'The example replaced your code.'); };
 $('share').onclick = e => copy(web ? location.href.split('#')[0] + '#play-' + pack(code.value) : code.value, e.target);
 $('ask').onclick = () => {
   const t = $('tutor'); t.hidden = !t.hidden; if (t.hidden) return;

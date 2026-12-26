@@ -9,18 +9,22 @@ const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e
 const web = !window.claude && top === self; // the hosted website, not the copy inside Claude
 let cur = null, running = false, py = false, hinted = 0;
 const flat = GAMES.flatMap(g => g.levels.map((l, i) => ({ g, l, i, id: g.id + '-' + (i + 1), key: g.id + '-' + (i + 1) })));
-const core = flat.filter(x => x.g.core), CORE = GAMES.filter(g => g.core);
+// The route through the lessons: the basics, then every game's beginner levels, then intermediate, then advanced.
+const core = TIERS.flatMap((_, k) => flat.filter(x => x.g.core && x.l.tier === k)), CORE = GAMES.filter(g => g.core), basics = flat.filter(x => x.g.basics), path = [...basics, ...core];
+// Anyone who has solved a game level or been placed higher by the quiz can skip the basics.
+const nextUp = () => { const past = S.place || core.some(x => S.done[x.id]), open = (past ? core : path).filter(x => !S.done[x.id]); return open.find(x => x.g.basics || x.l.tier >= S.place) || open[0]; };
 
 // ---- home ----
+const BASICS_ART = `<svg viewBox="0 0 640 340" font-family="JetBrains Mono,monospace" font-weight="700" role="img" aria-label="Pip saying hello"><rect width="640" height="340" fill="#ff7ac0"/><path d="M0 270C160 236 420 300 640 258V340H0Z" fill="#6d3fa0"/><g fill="none" stroke-linecap="round">${body('M40 300C150 330 150 230 230 236S300 306 380 292 400 196 440 190', 48)}</g><g transform="translate(456 186) rotate(-6) scale(1.5)">${HEAD}</g><rect x="60" y="48" width="330" height="104" rx="20" fill="#1d1233"/><path d="M340 148l62 26-22-52Z" fill="#1d1233"/><text x="92" y="111" font-size="31" fill="#fbf3e2">print(<tspan fill="#ffc56b">"Hello!"</tspan>)</text></svg>`;
 $('heroart').innerHTML = `<rect width="1200" height="430" fill="#ffc22e"/><circle cx="850" cy="235" r="150" fill="#f0433a"/><path d="M0 250C140 190 260 196 380 250ZM1000 250C1060 214 1140 206 1200 212V250Z" fill="#c9562e"/><rect y="250" width="1200" height="110" fill="#6d3fa0"/><path d="M730 268h240M760 288h180M790 308h120M820 328h60" stroke="#ff8a5c" stroke-width="9" stroke-linecap="round"/><path d="M0 342C260 310 520 356 760 336S1080 322 1200 340V430H0Z" fill="#ffe3a1"/><path d="M0 398C300 372 640 420 1200 384V430H0Z" fill="#f6cc74"/>
 <path d="M0 18Q600 170 1200 18" stroke="#1d1233" stroke-width="5" fill="none"/>${[...Array(11)].map((_, i) => { const t = (i + .5) / 11, x = 1200 * t, y = 18 + 304 * t * (1 - t); return `<g transform="translate(${x} ${y})"><path d="M0 0V12" stroke="#1d1233" stroke-width="4"/><path d="M-11 10H11V17H-11ZM-11 57H11V64H-11Z" fill="#1d1233"/><rect x="-27" y="16" width="54" height="42" rx="20" fill="${['#f0433a', '#2f6fed', '#ff7ac0', '#fff4dc'][i % 4]}"/><path d="M12 17C22 28 22 46 12 57 32 56 32 18 12 17Z" fill="#00000026"/></g>`; }).join('')}
 <path d="M250 392C380 372 700 400 810 384" stroke="#d9a548" stroke-width="22" fill="none" stroke-linecap="round" opacity=".6"/>
 <g fill="none" stroke-linecap="round">${body('M300 380C380 390 400 250 480 250S560 384 640 384 690 220 750 214', 62)}</g><g transform="translate(766 204) rotate(-8) scale(1.8)">${HEAD}</g>${fruitArt(0, 400, 392, 1.5)}${fruitArt(1, 548, 396, 1.4)}${fruitArt(2, 800, 388, 1.5)}`;
 function home() {
-  const open = core.filter(x => !S.done[x.id]), next = open.find(x => x.l.tier >= S.place) || open[0], begun = Object.keys(S.done).length || S.place;
-  $('start').textContent = !begun ? 'Start the first level' : next ? 'Continue: ' + next.l.t : 'Play again'; $('start').href = '#' + (next || core[0]).id;
+  const next = nextUp(), begun = Object.keys(S.done).length || S.place;
+  $('start').textContent = !begun ? 'Start the first level' : next ? 'Continue: ' + next.l.t : 'Play again'; $('start').href = '#' + (next || path[0]).id;
   $('find').hidden = !!begun;
-  $('games').innerHTML = CORE.map(g => `<section class="game"><div class="pic" id="pic-${g.id}"></div><div><h2>${g.title}</h2><p>${g.blurb} <b>${g.skill}.</b></p>${dots(g)}</div></section>`).join('');
+  $('games').innerHTML = basics.slice(0, 1).map(({ g }) => `<section class="game"><div class="pic" id="pic-basics">${BASICS_ART}</div><div><h2>${g.title}</h2><p>${g.blurb} <b>${g.skill}.</b></p><div class="dots">${links(g)}</div></div></section>`).join('') + CORE.map(g => `<section class="game"><div class="pic" id="pic-${g.id}"></div><div><h2>${g.title}</h2><p>${g.blurb} <b>${g.skill}.</b></p>${dots(g)}</div></section>`).join('');
   CORE.forEach((g, i) => STAGES[g.id]($('pic-' + g.id), g.levels[[3, 0, 2][i]].cases[0]));
   // show the lanterns lit on the front page
   const row = CORE[2].levels[2].cases[0], show = STAGES.lights($('pic-lights'), row); row.row.forEach((col, i) => show({ k: 'light', i, col, ok: true }));
@@ -90,7 +94,8 @@ function open(x) {
   runId++; running = false; typed = null; cur = x; hinted = 0; const { g, l, i } = x, world = worldOf(x);
   $('ttl').textContent = l.t; $('teach').innerHTML = l.teach; $('goal').innerHTML = l.goal; nav(x); given(l);
   // later steps of a project carry on from the player's own code
-  const prev = g.con && i > 0 && g.id + '-' + i, mine = prev && S.done[prev] && S.drafts[prev];
+  offerUndo(null);
+  const prev = g.coll && i > 0 && g.id + '-' + i, mine = prev && S.done[prev] && S.drafts[prev];
   code.value = S.drafts[x.key] ?? (mine || l.start); code.setSelectionRange(code.value.length, code.value.length);
   $('keys').innerHTML = l.tools.map(t => `<button data-t="${esc(t)}" ${/^[A-Za-z].*[:)]$/.test(t) || / \+?= /.test(t) ? 'data-line="1"' : ''}>${esc(t)}</button>`).join('') + `<button data-t="    ">Indent</button><button id="kout">Outdent</button>` + ['(', ')', ':', '"', '='].map(t => `<button data-t="${esc(t)}">${esc(t)}</button>`).join('');
   $('msg').hidden = $('help').hidden = $('watch').hidden = true; $('hint').textContent = 'Hint'; $('hint').hidden = !l.hint; $('cap').textContent = ''; mark(0); paint(); button(); last = null;
@@ -134,6 +139,7 @@ async function runCon(id, src) {
   const r = await runConsole(src, ask, put, () => id === runId);
   if (id !== runId) return;
   form.hidden = true; last = { src, trace: r.trace, ev: [], out: r.parts, con: true, name: '' };
+  if (l.share && S.done[cur.id] && !r.bad) { running = false; button(); mark(0); $('cap').textContent = 'Finished. You’ve solved this one, so it’s your game now and I’ve stopped checking it.'; return; }
   if (r.bad || l.free) { if (r.bad) return finish(r.bad, ''); running = false; button(); $('cap').textContent = 'Finished.'; return; }
   $('cap').textContent = 'Checking…'; const bad = await checkConsole(l, src); if (id === runId) finish(bad, '');
 }
@@ -144,10 +150,10 @@ function finish(bad, out) {
     st.f++; save('stats'); if (bad.line) mark(bad.line, true);
     say('bad', `<p>${bad.line ? `<strong>Line ${bad.line}.</strong> ` : ''}${bad.msg}</p>${bad.raw ? `<details><summary>What Python said</summary><code>${esc(bad.raw)}</code></details>` : ''}${printed}`);
   } else {
-    const n = cur.next ? cur.next() : flat[flat.indexOf(cur) + 1], end = !n || n.g !== g, up = !end && n.l.tier > l.tier;
+    const route = path.includes(cur) ? path : flat, n = cur.next ? cur.next() : route[route.indexOf(cur) + 1], end = !n || n.g !== g, up = route === path && n && n.l.tier > l.tier, first = !Object.keys(S.done).length;
     const note = solved(cur, st); S.done[cur.id] = 1; save('done', 'stats'); nav(cur);
-    const more = !end ? n : g.core && n && n.g.core ? n : null;
-    say('win', `<p><strong>Solved.</strong> ${note || (end ? `That’s ${g.title} finished.` + (g.core ? ` You’ve learned: ${g.skill.toLowerCase()}.` : '') : up ? `That’s every ${TIERS[l.tier].toLowerCase()} level in ${g.title}. The ${TIERS[n.l.tier].toLowerCase()} ones give you less help.` : 'Your code did exactly what was asked.')}</p>${printed}<button id="next">${more ? (end ? 'Next game: ' + more.g.title : 'Next: ' + more.l.t) : cur.review ? 'Back to home' : $('back').textContent === 'Home' ? 'Back to home' : 'Back to ' + $('back').textContent.toLowerCase()}</button>`);
+    const more = !end || route === path ? n : null;
+    say('win', `<p><strong>Solved.</strong> ${note || (up && !g.basics ? `That’s every ${TIERS[l.tier].toLowerCase()} level finished. The ${TIERS[n.l.tier].toLowerCase()} ones give you less help.` : end ? (g.core ? `That’s ${n ? `the ${TIERS[l.tier].toLowerCase()} part of ` : ''}${g.title} finished.` : `That’s ${g.title} finished.`) + (g.basics ? ' You can already write a small program.' : '') : 'Your code did exactly what was asked.')}${l.share ? ' It’s your game now, so change whatever you like.' : ''}</p>${first ? keepNote() : ''}${printed}<button id="next">${more ? (end ? `Next: ${more.g.title}, ${more.l.t}` : 'Next: ' + more.l.t) : cur.review ? 'Back to home' : $('back').textContent === 'Home' ? 'Back to home' : 'Back to ' + $('back').textContent.toLowerCase()}</button>`);
     $('next').onclick = () => location.hash = more ? more.go || more.id : $('back').hash;
   }
   $('msg').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
@@ -159,9 +165,14 @@ $('hint').onclick = () => {
   if (answer) { (S.stats[cur.id] ||= { f: 0, h: 0 }).h = 1; save('stats'); }
   h.innerHTML = all.slice(0, hinted).map(t => `<p>${t}</p>`).join('') + (answer ? `<pre>${esc(l.sol)}</pre><button id="use">Put this in my code</button>` : '');
   $('hint').textContent = hinted < all.length ? 'Next hint' : 'Show answer';
-  if (answer) $('use').onclick = () => { code.value = l.sol; changed(); h.hidden = true; };
+  if (answer) $('use').onclick = () => { replaceCode(l.sol, 'The answer replaced your code.'); h.hidden = true; };
 };
-$('reset').onclick = () => { delete S.drafts[cur.key]; S.dt[cur.key] = Date.now(); save('drafts', 'dt'); open(cur); };
+$('reset').onclick = () => { const was = code.value; delete S.drafts[cur.key]; S.dt[cur.key] = Date.now(); save('drafts', 'dt'); open(cur); if (was !== code.value) offerUndo(was, 'Your code was cleared.'); };
+// Whenever a button replaces what's in the editor, the old code stays one tap away until the player leaves the level.
+let undoCode = null;
+function offerUndo(was, why) { undoCode = was; $('undo').hidden = was === null; if (was !== null) $('undowhy').textContent = why; }
+function replaceCode(text, why) { const was = code.value; if (was === text) return; code.value = text; changed(); offerUndo(was, why); }
+$('undobtn').onclick = () => { const back = undoCode; if (running) stop(); offerUndo(null); code.value = back; changed(); code.setSelectionRange(back.length, back.length); };
 
 // ---- watch it run ----
 let at = 0;

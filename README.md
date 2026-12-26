@@ -6,8 +6,8 @@ It’s a plain website: no build step, no server and no tracking. Python runs in
 
 ## Changing it
 
-- Lessons are in `levels.js`, `levels-more.js` and `levels-extra.js`. Daily puzzles and prediction rounds are in `practice.js`.
+- Lessons are in `levels-basics.js`, `levels.js`, `levels-more.js` and `levels-extra.js`. Daily puzzles and prediction rounds are in `practice.js`.
 - `engine.js` runs the player’s code and explains errors. `stages.js` draws the games. `app.js` and `extras.js` are the screens.
-- After any change, run `node tests/levels.js` to check every level can be solved, then `node tools/stamp.js` so installed copies pick up the update.
+- After any change, run `node tests/levels.js` (every level can be solved) and `node tests/marking.js` (wrong answers are refused and errors blame the right line), then `node tools/stamp.js` so installed copies pick up the update.
 
 Skulpt, Rubik and JetBrains Mono are included in `vendor/` with their licences.

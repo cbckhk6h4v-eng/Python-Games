@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Pip’s Python games</title>
-<meta name="claude:search" content="An app of small games that teach complete beginners to code in Python. The player types real Python to steer a snake, run a juice bar and light lanterns over 36 levels, then fixes bugs, predicts output, builds small projects and makes a game. Has a daily puzzle, step-by-step replay, a tutor, a skill map and certificates. Bright illustrated scenes in mango yellow, blue and violet. Also: learn to code, coding game, Python tutorial for teens and adults.">
+<meta name="claude:search" content="An app of small games that teach complete beginners to code in Python. The player types real Python to steer a snake, run a juice bar and light lanterns over six basics levels and 36 game levels, then fixes bugs, predicts output, builds small projects and makes a game. Has a daily puzzle, step-by-step replay, a tutor, a skill map and certificates. Bright illustrated scenes in mango yellow, blue and violet. Also: learn to code, coding game, Python tutorial for teens and adults.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -62,6 +62,8 @@ h3{font-size:15px;font-weight:700;margin:14px 0 6px}#tier{font-weight:500;font-s
 .keys{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.keys button{background:var(--soft);color:var(--ink);font:500 15px 'JetBrains Mono',monospace;font-variant-ligatures:none;padding:8px 12px;border-radius:9px;min-width:44px}
 .acts{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}#run{flex:1 1 150px;background:#f0433a;color:#1d1233;font-size:18px}
 #help,.panel{margin-top:12px;background:var(--soft);border-radius:12px;padding:14px 16px}#help pre{overflow-x:auto;margin:8px 0 12px;font:500 15px/1.6 'JetBrains Mono',monospace;font-variant-ligatures:none}
+#undo{display:flex;align-items:center;gap:12px;margin-top:10px;padding:6px 6px 6px 16px;border-radius:12px;background:#ffc22e;color:#1d1233}#undo button{margin-left:auto;color:inherit;box-shadow:inset 0 0 0 2px #1d1233}
+#keep{background:var(--soft)}#keep .wrap{padding-block:18px;display:grid;gap:12px}#keep h2{font-size:20px}#keep p{max-width:66ch;margin-top:4px}.keepline{font-size:15px;margin-top:10px!important}
 /* console, watch, pages */
 .con{background:#160d2c!important;color:#fbf3e2;padding:14px}#conout{margin:0;min-height:150px;max-height:min(44vh,380px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:500 16px/1.5 'JetBrains Mono',ui-monospace,Menlo,monospace}
 #conin{display:flex;gap:8px;margin-top:10px}#conin button{background:#ffd23f;color:#1d1233}
@@ -85,6 +87,7 @@ input:not([type=range]),textarea.t{font:500 16px/1.4 Rubik,system-ui,sans-serif;
 <main id="home">
 <div class="hero"><div class="wrap"><h1>Learn Python by playing</h1><p>You write real Python and watch it run. Start with no experience, work up to mazes and secret codes, then build your own game.</p><div class="acts"><a class="go" id="start" href="#trail-1">Start the first level</a><a class="find" id="find" href="#find">Know some Python? Find your level</a></div></div>
 <svg viewBox="0 0 1200 430" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Pip the python winding across a beach at sunset, under a string of lanterns" id="heroart"></svg></div>
+<div id="keep" hidden></div>
 <div class="today"><div class="wrap" id="today"></div></div>
 <div class="wrap" id="games"></div>
 <div class="more" id="more"></div>
@@ -99,11 +102,12 @@ input:not([type=range]),textarea.t{font:500 16px/1.4 Rubik,system-ui,sans-serif;
 <div id="watch" hidden><div class="whead"><b>Watch it run</b> <span id="wname"></span><button class="alt" id="wclose">Close</button></div><p id="wline" aria-live="polite"></p><input type="range" id="wrange" min="0" value="0" aria-label="Step"><div class="acts"><button class="alt" id="wback">Back</button><button id="wnext">Next step</button></div><div id="wvars"></div><p id="wfn" class="small">Variables that live inside a function aren’t shown.</p></div><div id="msg" role="status" hidden></div></section>
 <section class="right"><div class="ed"><div id="nums" aria-hidden="true"></div><div class="sc"><div class="in"><div id="mark"></div><pre id="hl" aria-hidden="true"></pre><textarea id="code" aria-label="Your Python code" spellcheck="false" autocapitalize="none" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div></div>
 <div class="acts"><button id="run" disabled>Loading Python…</button><button class="alt" id="step" disabled>Watch it run</button><button class="alt" id="hint">Hint</button><button class="alt" id="ask">Ask the tutor</button><button class="alt" id="share" hidden>Share it</button><button class="alt" id="reset">Start over</button></div>
+<div id="undo" role="status" hidden><span id="undowhy"></span><button class="alt" id="undobtn">Undo</button></div>
 <div id="tutor" class="panel" hidden></div><div id="examples" class="keys" hidden></div>
 <div class="keys" id="keys" aria-label="Tap to insert"></div>
 <div id="help" hidden></div></section>
 </div></main>
-<script src="levels.js"></script><script src="levels-more.js"></script><script src="levels-extra.js"></script><script src="engine.js"></script><script src="practice.js"></script><script src="stages.js"></script><script src="app.js"></script><script src="extras.js"></script>
+<script src="levels.js"></script><script src="levels-more.js"></script><script src="levels-basics.js"></script><script src="levels-extra.js"></script><script src="engine.js"></script><script src="practice.js"></script><script src="stages.js"></script><script src="app.js"></script><script src="extras.js"></script>
 <script>{ // Python itself, then its standard library
 const add = (f, then) => { const s = document.createElement('script'); s.src = 'vendor/' + f; s.onload = then; s.onerror = () => pyReady(false); document.body.append(s); };
 add('skulpt.min.js', () => add('skulpt-stdlib.js', () => pyReady(true))); }</script>
