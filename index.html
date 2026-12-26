@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Pip’s Python games</title>
-<meta name="claude:search" content="A set of three small games that teach complete beginners to code in Python. The player types real Python to steer a snake through a maze, run a juice bar and light lanterns, over 36 levels in three difficulty tiers, with hints and plain-English error messages. Bright illustrated scenes in mango yellow, blue and violet. Also: learn to code, coding game, Python tutorial for teens and adults.">
+<meta name="claude:search" content="An app of small games that teach complete beginners to code in Python. The player types real Python to steer a snake, run a juice bar and light lanterns over 36 levels, then fixes bugs, predicts output, builds small projects and makes a game. Has a daily puzzle, step-by-step replay, a tutor, a skill map and certificates. Bright illustrated scenes in mango yellow, blue and violet. Also: learn to code, coding game, Python tutorial for teens and adults.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -16,7 +16,7 @@
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p{margin:0}h1{font-weight:800;font-size:clamp(34px,6vw,52px);line-height:1.05;text-wrap:balance}h2{font-weight:800;font-size:clamp(24px,4vw,32px);line-height:1.1}
+h1,h2,h3,p{margin:0}p a{color:inherit}h1{font-weight:800;font-size:clamp(34px,6vw,52px);line-height:1.05;text-wrap:balance}h2{font-weight:800;font-size:clamp(24px,4vw,32px);line-height:1.1}
 svg{display:block;width:100%}
 button,.go{font:700 16px/1.2 Rubik,system-ui,sans-serif;min-height:44px;border:0;border-radius:12px;padding:10px 18px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:var(--btn);color:var(--on)}
 button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
@@ -61,27 +61,51 @@ h3{font-size:15px;font-weight:700;margin:14px 0 6px}#tier{font-weight:500;font-s
 .k{color:var(--kw)}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com)}
 .keys{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.keys button{background:var(--soft);color:var(--ink);font:500 15px 'JetBrains Mono',monospace;font-variant-ligatures:none;padding:8px 12px;border-radius:9px;min-width:44px}
 .acts{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}#run{flex:1 1 150px;background:#f0433a;color:#1d1233;font-size:18px}
-#help{margin-top:12px;background:var(--soft);border-radius:12px;padding:14px 16px}#help pre{overflow-x:auto;margin:8px 0 12px;font:500 15px/1.6 'JetBrains Mono',monospace;font-variant-ligatures:none}
+#help,.panel{margin-top:12px;background:var(--soft);border-radius:12px;padding:14px 16px}#help pre{overflow-x:auto;margin:8px 0 12px;font:500 15px/1.6 'JetBrains Mono',monospace;font-variant-ligatures:none}
+/* console, watch, pages */
+.con{background:#160d2c!important;color:#fbf3e2;padding:14px}#conout{margin:0;min-height:150px;max-height:min(44vh,380px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:500 16px/1.5 'JetBrains Mono',ui-monospace,Menlo,monospace}
+#conin{display:flex;gap:8px;margin-top:10px}#conin button{background:#ffd23f;color:#1d1233}
+input:not([type=range]),textarea.t{font:500 16px/1.4 Rubik,system-ui,sans-serif;width:100%;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:9px 12px}#conin input{font-family:'JetBrains Mono',monospace;background:#2b1a50;color:#fff;border-color:#8a74bd}
+#watch{background:var(--soft);border-radius:12px;padding:12px 16px}.whead{display:flex;align-items:center;gap:8px}.whead button{margin-left:auto}#wline{min-height:3em;margin-top:4px}#wrange{width:100%;height:36px;accent-color:var(--btn)}
+#wvars div{display:grid;grid-template-columns:minmax(70px,30%) minmax(0,1fr);gap:10px;padding:5px 8px;border-radius:8px;font:500 15px/1.5 'JetBrains Mono',monospace;overflow-wrap:anywhere;margin-top:4px}#wvars .new{background:#ffc22e;color:#1d1233}.small{font-size:14px;color:var(--quiet);margin-top:8px}
+.hero .acts{align-items:center;gap:8px 20px}.find{color:inherit;font-weight:500;min-height:44px;display:flex;align-items:center}
+.today{background:#6d3fa0;color:#fff}.today .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px 48px;padding-block:22px}.today h2{font-size:22px}.today p{margin:4px 0 12px}.today .go{background:#ffd23f;color:#1d1233}.today .go.quiet{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffff80}
+.week{display:flex;gap:6px;margin:0 0 12px}.week i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:700;background:#ffffff26}.week i.on{background:#ffd23f;color:#1d1233}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.more a{padding:26px max(16px,4vw) 28px;text-decoration:none;display:flex;flex-direction:column;gap:6px;min-height:170px}.more h2{font-size:26px}.more span{margin-top:auto;font-weight:700;text-decoration:underline;padding-top:10px}
+#pagebody{padding-block:22px 48px}#pagebody>p{max-width:62ch;margin:8px 0 16px}.rows{display:grid;gap:8px;margin:10px 0 26px}.rows a{display:flex;gap:14px;align-items:center;min-height:52px;padding:8px 16px 8px 8px;border-radius:12px;background:var(--soft);color:inherit;text-decoration:none;font-weight:500}.rows i{font-style:normal;font-weight:700;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--bg);flex:none}.rows .done i{background:#ffc22e;color:#1d1233}.rows small{margin-left:auto;font-size:14px;color:var(--quiet)}
+.snip{background:#160d2c;color:#fbf3e2;border-radius:14px;padding:16px;margin:12px 0;font:500 16px/1.6 'JetBrains Mono',monospace;--kw:#ff9ed0;--str:#ffc56b;--num:#8fc0ff;--com:#a999c9;font-variant-ligatures:none}
+.opts{display:grid;gap:8px;max-width:560px}.opts button{justify-content:flex-start;text-align:left;white-space:pre-wrap;background:var(--soft);color:var(--ink);font:500 16px/1.4 'JetBrains Mono',monospace}.opts .yes{background:#1d4bb5;color:#fff}.opts .no{background:light-dark(#ffd2cb,#7a2f4a)}.opts button:disabled{cursor:default}.res{margin:14px 0}
+.skill{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 4em;gap:14px;align-items:center;margin:10px 0}.skill div{height:18px;border-radius:9px;background:var(--soft);overflow:hidden}.skill u{display:block;height:100%;background:#ffc22e;border-radius:9px}.skill b{font-weight:500}.skill a{color:inherit}
+.cert{border-radius:16px;overflow:hidden;margin:14px 0;max-width:760px}.acts+.small{margin-top:10px}
+#tutor form{display:grid;gap:10px;margin-top:10px}#tutor .q{font-weight:700;margin-top:10px}#tutor .a{white-space:pre-wrap;margin-top:4px}
 @media(min-width:900px){.play{grid-template:"lesson code" auto "stage code" 1fr/minmax(0,1fr) minmax(0,1fr)}.right{padding-top:4px}}
 @media(max-width:899px){#hl{min-height:calc(var(--lh)*5 + 24px)}}
 @media(max-width:600px){.game{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <main id="home">
-<div class="hero"><div class="wrap"><h1>Learn Python by playing</h1><p>Three games, 36 levels. You write real Python and watch it run. Start with no experience and work up to mazes and secret codes.</p><a class="go" id="start" href="#trail-1">Start the first level</a></div>
+<div class="hero"><div class="wrap"><h1>Learn Python by playing</h1><p>You write real Python and watch it run. Start with no experience, work up to mazes and secret codes, then build your own game.</p><div class="acts"><a class="go" id="start" href="#trail-1">Start the first level</a><a class="find" id="find" href="#find">Know some Python? Find your level</a></div></div>
 <svg viewBox="0 0 1200 430" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Pip the python winding across a beach at sunset, under a string of lanterns" id="heroart"></svg></div>
-<div class="wrap"><div id="games"></div><p class="note">Your progress and code are saved in this browser only, so they won’t follow you to another device.</p></div>
+<div class="today"><div class="wrap" id="today"></div></div>
+<div class="wrap" id="games"></div>
+<div class="more" id="more"></div>
+<div class="wrap"><p class="note" id="foot"></p></div>
 </main>
+<main id="page" hidden><div class="bar"><div class="wrap"><a class="back" href="#home">Home</a></div></div><div class="wrap" id="pagebody"></div></main>
 <main id="play" hidden>
-<div class="bar"><div class="wrap"><a class="back" href="#home">All games</a><b id="tier"></b><nav class="dots" id="dots" aria-label="Levels"></nav></div></div>
+<div class="bar"><div class="wrap"><a class="back" id="back" href="#home">Home</a><b id="tier"></b><nav class="dots" id="dots" aria-label="Levels"></nav></div></div>
 <div class="wrap play">
 <section id="lesson"><h2 id="ttl"></h2><p id="teach"></p><p id="goal"></p><details id="given" hidden></details></section>
-<section class="left"><div id="stage"></div><p id="cap"></p><div id="msg" role="status" hidden></div></section>
+<section class="left"><div id="stage"></div><p id="cap"></p>
+<div id="watch" hidden><div class="whead"><b>Watch it run</b> <span id="wname"></span><button class="alt" id="wclose">Close</button></div><p id="wline" aria-live="polite"></p><input type="range" id="wrange" min="0" value="0" aria-label="Step"><div class="acts"><button class="alt" id="wback">Back</button><button id="wnext">Next step</button></div><div id="wvars"></div><p id="wfn" class="small">Variables that live inside a function aren’t shown.</p></div><div id="msg" role="status" hidden></div></section>
 <section class="right"><div class="ed"><div id="nums" aria-hidden="true"></div><div class="sc"><div class="in"><div id="mark"></div><pre id="hl" aria-hidden="true"></pre><textarea id="code" aria-label="Your Python code" spellcheck="false" autocapitalize="none" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div></div>
-<div class="acts"><button id="run" disabled>Loading Python…</button><button class="alt" id="hint">Hint</button><button class="alt" id="reset">Start over</button></div>
+<div class="acts"><button id="run" disabled>Loading Python…</button><button class="alt" id="step" disabled>Watch it run</button><button class="alt" id="hint">Hint</button><button class="alt" id="ask">Ask the tutor</button><button class="alt" id="share" hidden>Share it</button><button class="alt" id="reset">Start over</button></div>
+<div id="tutor" class="panel" hidden></div><div id="examples" class="keys" hidden></div>
 <div class="keys" id="keys" aria-label="Tap to insert"></div>
 <div id="help" hidden></div></section>
 </div></main>
-<script src="levels.js"></script><script src="levels-more.js"></script><script src="engine.js"></script><script src="stages.js"></script><script src="app.js"></script>
-<script src="vendor/skulpt.min.js" async onload="pyReady(true)" onerror="pyReady(false)"></script>
+<script src="levels.js"></script><script src="levels-more.js"></script><script src="levels-extra.js"></script><script src="engine.js"></script><script src="practice.js"></script><script src="stages.js"></script><script src="app.js"></script><script src="extras.js"></script>
+<script>{ // Python itself, then its standard library
+const add = (f, then) => { const s = document.createElement('script'); s.src = 'vendor/' + f; s.onload = then; s.onerror = () => pyReady(false); document.body.append(s); };
+add('skulpt.min.js', () => add('skulpt-stdlib.js', () => pyReady(true))); }</script>
 <script>if ('serviceWorker' in navigator && !window.claude && top === self) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body></html>

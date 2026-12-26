@@ -2,10 +2,12 @@
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const INKS = { red: '#f0433a', yellow: '#ffd23f', blue: '#3f8cff', pink: '#ff7ac0' };
 const JUICE = { mango: '#ff9d1e', lime: '#9ed23a', berry: '#c2376f' };
+let instant = false; // true while redrawing a past step, when nothing should animate
 let pace = 1; // below 1 speeds up long replays
 let runId = 0; // goes up whenever a replay is cancelled
-const wait = ms => new Promise(r => setTimeout(r, ms * pace));
+const wait = ms => instant ? Promise.resolve() : new Promise(r => setTimeout(r, ms * pace));
 function tween(ms, f, id) {
+  if (instant) { f(1); return Promise.resolve(); }
   ms *= pace;
   return new Promise(r => {
     if (calm) { f(1); return setTimeout(r, ms / 2); }
@@ -79,7 +81,7 @@ const STAGES = {
     };
     draw();
     return async (e, id) => {
-      if (e.k === 'serve') for (let i = 0; i < e.cups && id === runId; i++) { st.cups.push({ f: JUICE[e.fruit], s: 1, ice: e.ice }); draw(); await wait(190); }
+      if (e.k === 'serve') for (let i = 0, fast = instant; i < e.cups && id === runId; i++) { st.cups.push({ f: JUICE[e.fruit], s: 1, ice: e.ice }); draw(); if (!fast) await wait(190); }
       if (e.k === 'pour') st.cups = [{ f: JUICE.mango, s: { small: .75, medium: 1.1, large: 1.5 }[e.size] }];
       if (e.k === 'ice') st.ice = true;
       if (e.k === 'charge') st.paid = e.amount;

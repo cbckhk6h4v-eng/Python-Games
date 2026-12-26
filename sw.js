@@ -1,6 +1,6 @@
 // Keeps a complete copy of the app on the device so it opens instantly and works offline.
 // After changing any file, run: node tools/stamp.js   (it updates VERSION, which makes devices fetch the new copy)
-const VERSION = '1db382a887';
+const VERSION = 'fb8aa76817';
 const FILES = ['./', 'levels.js', 'levels-more.js', 'levels-extra.js', 'engine.js', 'practice.js', 'stages.js', 'app.js', 'extras.js', 'manifest.webmanifest', 'vendor/skulpt.min.js', 'vendor/skulpt-stdlib.js', 'vendor/rubik.woff2', 'vendor/jetbrains-mono.woff2', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 const CACHE = 'pip-games-' + VERSION;
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

@@ -126,6 +126,7 @@ function explain(e, src, names) {
   else if (type === 'ImportError' || type === 'ModuleNotFoundError') msg = 'In the games everything is already loaded, so you don’t need <code>import</code>. In projects and Free play you can import random, math, time and string.';
   else if (type === 'ValueError' && /int|float/.test(raw)) msg = 'Python couldn’t turn that text into a number. <code>int()</code> and <code>float()</code> need digits, such as <code>"12"</code>.';
   else if (type === 'ZeroDivisionError') msg = 'Dividing by zero isn’t possible. Check the number you’re dividing by.';
+  else if (/interpreted as an integer/.test(raw)) msg = 'Python needs a whole number here, but got something else. If it’s text, wrap it in <code>int()</code>.';
   else if (/not callable/.test(raw)) msg = 'You put brackets after something that isn’t a command.';
   else msg = esc(raw.replace(/ on line \d+$/, '')) + '.';
   return { line, msg, raw: type + ': ' + raw };
