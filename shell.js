@@ -67,7 +67,7 @@ function render(dir) {
 let seen = null;
 function frame() {
   const h = here(), main = document.querySelector('main:not([hidden])'), h1 = main.querySelector('h1'), up = trail[trail.length - 2], level = !!cur;
-  const tab = isTab(h) ? h : [...trail, ...canon(h)].find(t => t !== 'home' && isTab(t)) || 'home', tabs = isTab(h) || Object.hasOwn(PAGES, h) && ['bugs', 'projects', 'builds'].includes(h);
+  const tab = isTab(h) ? h : canon(h).find(t => t !== 'home' && isTab(t)) || 'home', tabs = isTab(h) || Object.hasOwn(PAGES, h) && ['bugs', 'projects', 'builds'].includes(h);
   $('bar').hidden = h === 'home'; $('back').hidden = isTab(h); $('more').hidden = !level;
   if (up) $('back').setAttribute('aria-label', 'Back to ' + nameOf(up));
   $('tabs').hidden = !tabs; $('tabs').querySelectorAll('a').forEach(a => a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
