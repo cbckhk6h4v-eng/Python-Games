@@ -18,13 +18,16 @@ sees() { if [ -n "$(spot "$1")" ]; then echo "ok   $2"; else echo "FAIL $2 (look
 tap() { local p; p=$(spot "$1"); [ -n "$p" ] && adb shell input tap $p; sleep 2; }
 front() { adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q $APP; }
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb shell settings put secure show_ime_with_hard_keyboard 1 # emulators have a hardware keyboard, which hides the on-screen one
 adb shell cmd uimode night no; adb shell am start -W -n $APP/.MainActivity; sleep 15
 sees "Learn Python" "opens on Learn" 1; shot 1-learn
 tap "Practice"; sees "Daily challenge" "Practice tab" 2; shot 2-practice
 adb shell input keyevent 4; sleep 2; sees "Learn Python" "system Back returns to Learn" 3
 tap "Start the first level"; sees "Run" "level opens" 4; shot 3-level
-tap "Your Python code"; sleep 2; shot 4-keyboard; sees "Run" "Run stays above the keyboard" 5
-adb shell input keyevent 4; sleep 1; tap "More options"; sees "Start over" "menu opens" 6; shot 5-menu
+tap "Your Python code"; sleep 3; shot 4-keyboard
+if adb shell dumpsys input_method | grep -q "mInputShown=true"; then echo "ok   keyboard is open"; else echo "FAIL keyboard is open"; fail=1; fi
+sees "Run" "Run stays above the keyboard" 5
+adb shell input keyevent 4; sleep 2; sees "Run" "Back closes the keyboard and stays on the level" 6a; tap "More options"; sees "Start over" "menu opens" 6; shot 5-menu
 adb shell input keyevent 4; sleep 2; sees "Run" "Back closes the menu first" 7
 tap "Run"; sleep 5; shot 6-result
 adb shell input keyevent 4; sleep 2; sees "Learn Python" "Back leaves the level" 8
