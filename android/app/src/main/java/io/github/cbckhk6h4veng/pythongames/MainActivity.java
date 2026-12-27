@@ -1,13 +1,18 @@
 package io.github.cbckhk6h4veng.pythongames;
 
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.BackEventCompat;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
+import java.util.Locale;
 
 public class MainActivity extends BridgeActivity {
 
@@ -20,7 +25,9 @@ public class MainActivity extends BridgeActivity {
 
         // The page sizes everything from the system font size, so the WebView mustn't enlarge the text a second time.
         web.getSettings().setTextZoom(100);
-        web.addJavascriptInterface(new Device(getResources().getConfiguration().fontScale), "PipAndroid");
+        Device device = new Device(getResources().getConfiguration().fontScale);
+        web.addJavascriptInterface(device, "PipAndroid");
+        drawBehindSystemBars(web, device);
 
         // Back goes up one screen inside the app. On the first screen the callback is off,
         // so Android shows its own preview of leaving the app.
@@ -37,10 +44,37 @@ public class MainActivity extends BridgeActivity {
         );
     }
 
+    /**
+     * The page fills the whole screen and keeps its own controls clear of the system bars.
+     * Older WebViews don't report the size of the bars to the page, so it's passed on here.
+     * The keyboard is different: the page shrinks to sit above it.
+     */
+    private void drawBehindSystemBars(WebView web, Device device) {
+        View frame = (View) web.getParent();
+        float density = getResources().getDisplayMetrics().density;
+        ViewCompat.setOnApplyWindowInsetsListener(frame, (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            int keyboard = insets.isVisible(WindowInsetsCompat.Type.ime()) ? insets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0;
+            view.setPadding(0, 0, 0, keyboard);
+            device.insets = String.format(
+                Locale.US,
+                "%.1f,%.1f,%.1f,%.1f",
+                bars.top / density,
+                bars.right / density,
+                keyboard > 0 ? 0 : bars.bottom / density,
+                bars.left / density
+            );
+            web.evaluateJavascript("window.pipInsets && pipInsets()", null);
+            return WindowInsetsCompat.CONSUMED;
+        });
+        ViewCompat.requestApplyInsets(frame);
+    }
+
     /** Read by shell.js when the page loads. Android restarts the activity when the font size changes. */
     public static class Device {
 
         private final float scale;
+        volatile String insets = "0,0,0,0";
 
         Device(float scale) {
             this.scale = scale;
@@ -49,6 +83,12 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public float fontScale() {
             return scale;
+        }
+
+        /** Top, right, bottom and left, in CSS pixels. */
+        @JavascriptInterface
+        public String insets() {
+            return insets;
         }
     }
 

@@ -10,8 +10,9 @@ const os = (() => {
   const ua = navigator.userAgent; return /Android/.test(ua) ? 'android' : /iP(hone|ad|od)/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'ios' : 'web';
 })();
 root.dataset.os = os;
-// iOS sizes text through CSS. The Android app passes on the system font size here; Chrome on Android handles its own.
-if (window.PipAndroid) root.style.fontSize = 16 * window.PipAndroid.fontScale() + 'px';
+// iOS sizes text and reports its safe areas through CSS. The Android app passes both on here; Chrome on Android handles its own.
+window.pipInsets = () => window.PipAndroid.insets().split(',').forEach((v, i) => root.style.setProperty('--safe-area-inset-' + ['top', 'right', 'bottom', 'left'][i], v + 'px'));
+if (window.PipAndroid) { root.style.fontSize = 16 * window.PipAndroid.fontScale() + 'px'; window.pipInsets(); }
 
 // ---- navigation ----
 // trail is the list of screens from Learn down to this one, and it always matches the browser's history.
