@@ -16,7 +16,7 @@ f='build/try.app/public/index.html';s=open(f,encoding='utf8').read()
 s=s.replace('<head>','<head><script>if(!location.hash)history.replaceState(null,"","#%s")</script>'%sys.argv[1],1).replace('</body>','<script>(function w(){py?setTimeout(()=>{%s},300):setTimeout(w,100)})()</script></body>'%sys.argv[2])
 open(f,'w',encoding='utf8').write(s)
 P
-  xcrun simctl terminate "$1" $APP 2>/dev/null || true; xcrun simctl install "$1" build/try.app; xcrun simctl launch "$1" $APP; sleep 9; xcrun simctl io "$1" screenshot "shots/$2.png"
+  xcrun simctl terminate "$1" $APP 2>/dev/null || true; xcrun simctl install "$1" build/try.app; xcrun simctl launch "$1" $APP; sleep 15; xcrun simctl io "$1" screenshot "shots/$2.png"
 }
 BIG=$(pick 'iPhone [0-9]+ Pro Max'); SMALL=$(pick 'iPhone (SE|[0-9]+e)'); [ -n "$BIG" ] || BIG=$(pick 'iPhone')
 xcrun simctl bootstatus "$BIG" -b
