@@ -51,7 +51,7 @@ jobs:
         with: { name: android, path: "shots/\nandroid/app/build/outputs/apk/debug/app-debug.apk" }
   iphone:
     timeout-minutes: 45
-    runs-on: macos-latest
+    runs-on: xcode-27 # Capacitor 9 needs Xcode 27, which macos-latest does not have yet
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
