@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.cbckhk6h4veng.pythongames",
+  "appName": "Pip’s Python",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
+  }
+}

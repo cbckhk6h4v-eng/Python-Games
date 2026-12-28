@@ -6,8 +6,8 @@ const S = Object.fromEntries(Object.entries(KEYS).map(([k, d]) => [k, store.get(
 let saved = () => {}; // set by extras.js to copy progress elsewhere
 const save = (...ks) => { ks.forEach(k => store.set(k, S[k])); window.claude?.hot?.snapshot(() => ({ S })); saved(); };
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
-const web = !window.claude && top === self; // the hosted website, not the copy inside Claude
-let cur = null, running = false, py = false, hinted = 0;
+const web = !window.claude && top === self; // the hosted website or a store app, not the copy inside Claude
+let cur = null, running = false, py = false, pyFailed = false, hinted = 0;
 const flat = GAMES.flatMap(g => g.levels.map((l, i) => ({ g, l, i, id: g.id + '-' + (i + 1), key: g.id + '-' + (i + 1) })));
 // The route through the lessons: the basics, then every game's beginner levels, then intermediate, then advanced.
 const core = TIERS.flatMap((_, k) => flat.filter(x => x.g.core && x.l.tier === k)), CORE = GAMES.filter(g => g.core), basics = flat.filter(x => x.g.basics), path = [...basics, ...core];
@@ -16,8 +16,8 @@ const nextUp = () => { const past = S.place || core.some(x => S.done[x.id]), ope
 
 // ---- home ----
 const BASICS_ART = `<svg viewBox="0 0 640 340" font-family="JetBrains Mono,monospace" font-weight="700" role="img" aria-label="Pip saying hello"><rect width="640" height="340" fill="#ff7ac0"/><path d="M0 270C160 236 420 300 640 258V340H0Z" fill="#6d3fa0"/><g fill="none" stroke-linecap="round">${body('M40 300C150 330 150 230 230 236S300 306 380 292 400 196 440 190', 48)}</g><g transform="translate(456 186) rotate(-6) scale(1.5)">${HEAD}</g><rect x="60" y="48" width="330" height="104" rx="20" fill="#1d1233"/><path d="M340 148l62 26-22-52Z" fill="#1d1233"/><text x="92" y="111" font-size="31" fill="#fbf3e2">print(<tspan fill="#ffc56b">"Hello!"</tspan>)</text></svg>`;
-$('heroart').innerHTML = `<rect width="1200" height="430" fill="#ffc22e"/><circle cx="850" cy="235" r="150" fill="#f0433a"/><path d="M0 250C140 190 260 196 380 250ZM1000 250C1060 214 1140 206 1200 212V250Z" fill="#c9562e"/><rect y="250" width="1200" height="110" fill="#6d3fa0"/><path d="M730 268h240M760 288h180M790 308h120M820 328h60" stroke="#ff8a5c" stroke-width="9" stroke-linecap="round"/><path d="M0 342C260 310 520 356 760 336S1080 322 1200 340V430H0Z" fill="#ffe3a1"/><path d="M0 398C300 372 640 420 1200 384V430H0Z" fill="#f6cc74"/>
-<path d="M0 18Q600 170 1200 18" stroke="#1d1233" stroke-width="5" fill="none"/>${[...Array(11)].map((_, i) => { const t = (i + .5) / 11, x = 1200 * t, y = 18 + 304 * t * (1 - t); return `<g transform="translate(${x} ${y})"><path d="M0 0V12" stroke="#1d1233" stroke-width="4"/><path d="M-11 10H11V17H-11ZM-11 57H11V64H-11Z" fill="#1d1233"/><rect x="-27" y="16" width="54" height="42" rx="20" fill="${['#f0433a', '#2f6fed', '#ff7ac0', '#fff4dc'][i % 4]}"/><path d="M12 17C22 28 22 46 12 57 32 56 32 18 12 17Z" fill="#00000026"/></g>`; }).join('')}
+$('heroart').innerHTML = `<rect width="1200" height="430" fill="var(--top)"/><circle cx="850" cy="235" r="150" fill="#f0433a"/><path d="M0 250C140 190 260 196 380 250ZM1000 250C1060 214 1140 206 1200 212V250Z" fill="#c9562e"/><rect y="250" width="1200" height="110" fill="#6d3fa0"/><path d="M730 268h240M760 288h180M790 308h120M820 328h60" stroke="#ff8a5c" stroke-width="9" stroke-linecap="round"/><path d="M0 342C260 310 520 356 760 336S1080 322 1200 340V430H0Z" fill="#ffe3a1"/><path d="M0 398C300 372 640 420 1200 384V430H0Z" fill="#f6cc74"/>
+<path d="M0 18Q600 170 1200 18" stroke="var(--wire)" stroke-width="5" fill="none"/>${[...Array(11)].map((_, i) => { const t = (i + .5) / 11, x = 1200 * t, y = 18 + 304 * t * (1 - t); return `<g transform="translate(${x} ${y})"><path d="M0 0V12" stroke="var(--wire)" stroke-width="4"/><path d="M-11 10H11V17H-11ZM-11 57H11V64H-11Z" fill="var(--wire)"/><rect x="-27" y="16" width="54" height="42" rx="20" fill="${['#f0433a', '#2f6fed', '#ff7ac0', '#fff4dc'][i % 4]}"/><path d="M12 17C22 28 22 46 12 57 32 56 32 18 12 17Z" fill="#00000026"/></g>`; }).join('')}
 <path d="M250 392C380 372 700 400 810 384" stroke="#d9a548" stroke-width="22" fill="none" stroke-linecap="round" opacity=".6"/>
 <g fill="none" stroke-linecap="round">${body('M300 380C380 390 400 250 480 250S560 384 640 384 690 220 750 214', 62)}</g><g transform="translate(766 204) rotate(-8) scale(1.8)">${HEAD}</g>${fruitArt(0, 400, 392, 1.5)}${fruitArt(1, 548, 396, 1.4)}${fruitArt(2, 800, 388, 1.5)}`;
 function home() {
@@ -28,13 +28,18 @@ function home() {
   CORE.forEach((g, i) => STAGES[g.id]($('pic-' + g.id), g.levels[[3, 0, 2][i]].cases[0]));
   // show the lanterns lit on the front page
   const row = CORE[2].levels[2].cases[0], show = STAGES.lights($('pic-lights'), row); row.row.forEach((col, i) => show({ k: 'light', i, col, ok: true }));
+  document.querySelectorAll('.pic svg').forEach(s => s.setAttribute('preserveAspectRatio', s.closest('#pic-trail') ? 'xMidYMin slice' : 'xMidYMid slice'));
   homeExtras();
 }
-const dots = g => TIERS.map((t, k) => `<h3>${t}</h3><div class="dots">${links(g, k)}</div>`).join('');
+// Each difficulty folds away until the player reaches it. Tapping its name opens it at any time.
+const dots = g => {
+  const left = TIERS.map((_, k) => g.levels.filter((l, i) => l.tier === k && !S.done[g.id + '-' + (i + 1)]).length), now = left.findIndex((n, k) => n && k >= S.place);
+  return TIERS.map((t, k) => { const all = g.levels.filter(l => l.tier === k).length; return `<details class="tier" ${k === now ? 'open' : ''}><summary><b>${t}</b><span>${all - left[k]} of ${all}</span></summary><div class="dots">${links(g, k)}</div></details>`; }).join('');
+};
 const nav = x => {
   const { g, l } = x, own = flat.some(f => f.id === x.id) && !x.review && !l.free;
-  $('tier').textContent = !own ? (x.review ? 'Smart review' : g.title) : g.core || g.id === 'bugs' ? TIERS[l.tier] : g.title; $('dots').innerHTML = own ? links(g, l.tier) : '';
-  const [to, name] = g.coll === 'projects' ? ['projects', 'All projects'] : g.coll === 'builds' ? ['builds', 'Build a game'] : ['home', 'Home']; $('back').href = '#' + to; $('back').textContent = name;
+  $('bartitle').textContent = !own ? (x.review ? 'Smart review' : g.title) : g.title + (g.core || g.id === 'bugs' ? ' · ' + TIERS[l.tier] : ''); $('dots').innerHTML = own ? links(g, l.tier) : ''; $('dots').hidden = !own;
+  const on = $('dots').querySelector('[aria-current]'); if (on) $('dots').scrollLeft = on.offsetLeft - $('dots').clientWidth / 2 + on.offsetWidth / 2;
 };
 // shows a value the way Python would write it
 const py2 = v => Array.isArray(v) ? '[' + v.map(py2).join(', ') + ']' : v && typeof v === 'object' ? '{' + Object.entries(v).map(([k, x]) => py2(k) + ': ' + py2(x)).join(', ') + '}' : typeof v === 'string' ? '"' + v + '"' : v === true ? 'True' : v === false ? 'False' : String(v);
@@ -51,18 +56,25 @@ const code = $('code');
 const KW = /^(for|while|if|elif|else|def|in|return|and|or|not|while|break|True|False|None|import)$/;
 const hilite = src => src.replace(/(#.*)|([fF]?(["'])(?:\\.|(?!\3)[^\\\n])*\3?)|(\b\d+\b)|(\b[A-Za-z_]\w*\b)|([\s\S])/g, (m, c, s, q, n, w) => c ? `<span class="c">${esc(m)}</span>` : s ? `<span class="s">${esc(m)}</span>` : n ? `<span class="n">${m}</span>` : w && KW.test(w) ? `<span class="k">${m}</span>` : esc(m));
 function paint() {
-  $('hl').innerHTML = hilite(code.value) + '\n';
-  $('nums').textContent = code.value.split('\n').map((_, i) => i + 1).join('\n');
+  // one block per line, so a long line can wrap and still have a single number beside it
+  $('hl').innerHTML = code.value.split('\n').map(l => `<div class="ln">${hilite(l) || '<br>'}</div>`).join('');
 }
-function mark(line, bad) { const m = $('mark'); m.style.display = line ? 'block' : 'none'; m.className = bad ? 'bad' : ''; m.style.top = 12 + (line - 1) * 26 + 'px'; }
+function mark(line, bad) { const l = $('hl').children; for (const x of l) x.classList.remove('on', 'bad'); if (line && l[line - 1]) l[line - 1].classList.add(bad ? 'bad' : 'on'); }
+// keeps the line being typed clear of the bars at the top and bottom
+function follow() {
+  if (document.activeElement !== code) return; const l = $('hl').children[code.value.slice(0, code.selectionStart).split('\n').length - 1]; if (!l) return;
+  const r = l.getBoundingClientRect(), dock = $('dock').getBoundingClientRect(), floor = getComputedStyle($('dock')).position === 'fixed' ? dock.top : innerHeight, top = $('goal').getBoundingClientRect().bottom;
+  if (r.bottom > floor - 8) scrollBy(0, r.bottom - floor + 8); else if (r.top < top && getComputedStyle($('goal')).position === 'sticky') scrollBy(0, r.top - top - 8);
+}
 function insert(t) { code.focus(); if (!document.execCommand('insertText', false, t)) { code.setRangeText(t, code.selectionStart, code.selectionEnd, 'end'); changed(); } }
 function changed() {
   // phones swap in curly quotes, long dashes, and a full stop for two spaces: undo all three
   const fix = code.value.replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/—/g, '--').replace(/^( *)\. /gm, '$1  ').replace(/\t/g, '    ').replace(/\u00a0/g, ' ');
   if (fix !== code.value) { const p = code.selectionStart + fix.length - code.value.length; code.value = fix; code.setSelectionRange(p, p); }
-  S.drafts[cur.key] = code.value; S.dt[cur.key] = Date.now(); save('drafts', 'dt'); closeWatch(); mark(0); paint();
+  S.drafts[cur.key] = code.value; S.dt[cur.key] = Date.now(); save('drafts', 'dt'); closeWatch(); mark(0); paint(); follow();
 }
 code.addEventListener('input', changed);
+if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(follow, 60));
 let tabOut = false;
 code.addEventListener('keydown', e => {
   const a = code.selectionStart, b = code.selectionEnd, before = code.value.slice(code.value.lastIndexOf('\n', a - 1) + 1, a);
@@ -92,7 +104,7 @@ $('keys').addEventListener('click', e => {
 // ---- play ----
 function open(x) {
   runId++; running = false; typed = null; cur = x; hinted = 0; const { g, l, i } = x, world = worldOf(x);
-  $('ttl').textContent = l.t; $('teach').innerHTML = l.teach; $('goal').innerHTML = l.goal; nav(x); given(l);
+  $('ttl').textContent = l.t; $('teach').innerHTML = l.teach; $('goal').innerHTML = l.goal; $('goal').hidden = !l.goal; nav(x); given(l);
   // later steps of a project carry on from the player's own code
   offerUndo(null);
   const prev = g.coll && i > 0 && g.id + '-' + i, mine = prev && S.done[prev] && S.drafts[prev];
@@ -102,19 +114,31 @@ function open(x) {
   $('stage').className = g.con ? 'con' : '';
   if (g.con) $('stage').innerHTML = `<pre id="conout" aria-live="polite">${l.free ? 'Press Run to start your program.' : 'Press Run to try it. Then I’ll check it with a few examples.'}</pre><form id="conin" hidden><input id="conval" aria-label="Type your answer" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Enter</button></form>`;
   else STAGES[world]($('stage'), l.cases[0]);
-  openExtras(x); scrollTo(0, 0);
+  $('keys').scrollLeft = 0; openExtras(x);
 }
 let last = null, typed = null; // the latest run, and what to do when the player answers input()
-function button() { $('run').disabled = $('step').disabled = !py; $('run').textContent = !py ? 'Loading Python…' : running ? 'Stop' : 'Run'; }
-function pyReady(ok) { py = ok; button(); if (!ok) $('run').textContent = 'Python didn’t load. Refresh to retry'; if (ok) dispatchEvent(new Event('pyready')); }
-function say(cls, html) { const m = $('msg'); m.className = cls; m.innerHTML = html; m.hidden = false; }
+function button() {
+  $('run').disabled = !py && !pyFailed; $('step').disabled = !py; $('run').textContent = py ? (running ? 'Stop' : 'Run') : pyFailed ? 'Try again' : 'Loading Python…';
+  // once a level is solved, Next is the main thing to do
+  $('run').classList.toggle('alt', !running && !$('msg').hidden && $('msg').className === 'win');
+}
+const NOPY = '<strong>Python didn’t load.</strong> Check your connection, then try again.';
+function pyReady(ok) {
+  py = ok; pyFailed = !ok; button();
+  if (!ok && cur) say('bad', `<p>${NOPY}</p>`); if (ok && cur && $('msg').textContent.startsWith('Python didn’t load')) $('msg').hidden = true;
+  dispatchEvent(new Event('pystate'));
+}
+function retryPy() { pyFailed = false; button(); $('msg').hidden = true; loadPy(); }
+function say(cls, html) { const m = $('msg'); m.className = cls; m.innerHTML = html; m.hidden = false; button(); }
 function toStage() { const t = $('stage').getBoundingClientRect().top; if (t < 0 || t > innerHeight * .5) $('stage').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); }
 function stop() { runId++; running = false; if (typed) { typed(null); typed = null; } if ($('conin')) $('conin').hidden = true; mark(0); $('cap').textContent = 'Stopped.'; button(); }
 async function run() {
+  if (pyFailed) return retryPy();
   if (!py) return;
   if (running) return stop();
+  $('undo').hidden = true;
   const id = ++runId, { g, l } = cur, src = code.value, lines = src.split('\n');
-  code.blur(); closeWatch(); running = true; button(); $('msg').hidden = true; $('cap').textContent = ''; mark(0); toStage();
+  code.blur(); closeWatch(); running = true; button(); $('msg').hidden = true; button(); $('cap').textContent = ''; mark(0); toStage();
   if (g.con) return runCon(id, src);
   const world = worldOf(cur), r = runLevel(world, l, src);
   for (let i = 0; i < r.runs.length; i++) {
@@ -153,8 +177,8 @@ function finish(bad, out) {
     const route = path.includes(cur) ? path : flat, n = cur.next ? cur.next() : route[route.indexOf(cur) + 1], end = !n || n.g !== g, up = route === path && n && n.l.tier > l.tier, first = !Object.keys(S.done).length;
     const note = solved(cur, st); S.done[cur.id] = 1; save('done', 'stats'); nav(cur);
     const more = !end || route === path ? n : null;
-    say('win', `<p><strong>Solved.</strong> ${note || (up && !g.basics ? `That’s every ${TIERS[l.tier].toLowerCase()} level finished. The ${TIERS[n.l.tier].toLowerCase()} ones give you less help.` : end ? (g.core ? `That’s ${n ? `the ${TIERS[l.tier].toLowerCase()} part of ` : ''}${g.title} finished.` : `That’s ${g.title} finished.`) + (g.basics ? ' You can already write a small program.' : '') : 'Your code did exactly what was asked.')}${l.share ? ' It’s your game now, so change whatever you like.' : ''}</p>${first ? keepNote() : ''}${printed}<button id="next">${more ? (end ? `Next: ${more.g.title}, ${more.l.t}` : 'Next: ' + more.l.t) : cur.review ? 'Back to home' : $('back').textContent === 'Home' ? 'Back to home' : 'Back to ' + $('back').textContent.toLowerCase()}</button>`);
-    $('next').onclick = () => location.hash = more ? more.go || more.id : $('back').hash;
+    say('win', `<p><strong>Solved.</strong> ${note || (up && !g.basics ? `That’s every ${TIERS[l.tier].toLowerCase()} level finished. The ${TIERS[n.l.tier].toLowerCase()} ones give you less help.` : end ? (g.core ? `That’s ${n ? `the ${TIERS[l.tier].toLowerCase()} part of ` : ''}${g.title} finished.` : `That’s ${g.title} finished.`) + (g.basics ? ' You can already write a small program.' : '') : 'Your code did exactly what was asked.')}${l.share ? ' It’s your game now, so change whatever you like.' : ''}</p>${first ? keepNote() : ''}${printed}<button id="next">${more ? (end ? `Next: ${more.g.title}, ${more.l.t}` : 'Next: ' + more.l.t) : 'Back to ' + nameOf(parentOf(here())).toLowerCase()}</button>`);
+    $('next').onclick = () => go(more ? more.id : parentOf(here()));
   }
   $('msg').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
 }
@@ -165,14 +189,16 @@ $('hint').onclick = () => {
   if (answer) { (S.stats[cur.id] ||= { f: 0, h: 0 }).h = 1; save('stats'); }
   h.innerHTML = all.slice(0, hinted).map(t => `<p>${t}</p>`).join('') + (answer ? `<pre>${esc(l.sol)}</pre><button id="use">Put this in my code</button>` : '');
   $('hint').textContent = hinted < all.length ? 'Next hint' : 'Show answer';
+  h.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
   if (answer) $('use').onclick = () => { replaceCode(l.sol, 'The answer replaced your code.'); h.hidden = true; };
 };
 $('reset').onclick = () => { const was = code.value; delete S.drafts[cur.key]; S.dt[cur.key] = Date.now(); save('drafts', 'dt'); open(cur); if (was !== code.value) offerUndo(was, 'Your code was cleared.'); };
 // Whenever a button replaces what's in the editor, the old code stays one tap away until the player leaves the level.
-let undoCode = null;
-function offerUndo(was, why) { undoCode = was; $('undo').hidden = was === null; if (was !== null) $('undowhy').textContent = why; }
+// The message steps aside after a while or when the code runs, and Undo moves to the menu.
+let undoCode = null, undoTimer = 0;
+function offerUndo(was, why) { undoCode = was; $('undo').hidden = $('undo2').hidden = was === null; clearTimeout(undoTimer); if (was !== null) { $('undowhy').textContent = why; undoTimer = setTimeout(() => { $('undo').hidden = true; }, 10000); } }
 function replaceCode(text, why) { const was = code.value; if (was === text) return; code.value = text; changed(); offerUndo(was, why); }
-$('undobtn').onclick = () => { const back = undoCode; if (running) stop(); offerUndo(null); code.value = back; changed(); code.setSelectionRange(back.length, back.length); };
+$('undobtn').onclick = $('undo2').onclick = () => { const back = undoCode; if (running) stop(); offerUndo(null); code.value = back; changed(); code.setSelectionRange(back.length, back.length); };
 
 // ---- watch it run ----
 let at = 0;
@@ -196,10 +222,10 @@ function showStep(n) {
 }
 $('step').onclick = watch; $('wback').onclick = () => showStep(at - 1); $('wnext').onclick = () => showStep(at + 1); $('wrange').oninput = e => showStep(+e.target.value); $('wclose').onclick = closeWatch;
 
-function route() {
-  const h = location.hash.slice(1), x = special(h) || flat.find(f => f.id === h), page = !x && Object.hasOwn(PAGES, h) && PAGES[h];
+function route(h) {
+  const x = special(h) || flat.find(f => f.id === h), page = !x && Object.hasOwn(PAGES, h) && PAGES[h];
   if (typed) stop();
   $('home').hidden = !!x || !!page; $('play').hidden = !x; $('page').hidden = !page;
   if (x) return open(x);
-  runId++; running = false; cur = null; if (page) page($('pagebody')); else home(); scrollTo(0, 0);
+  runId++; running = false; cur = null; $('undo').hidden = true; if (page) page($('pagebody')); else home();
 }

@@ -23,17 +23,13 @@ function solved(x, st) {
 }
 
 // ---- home ----
-function homeExtras() {
+function todayPanel() {
   const t = today(), n = streak(), d = daily(t), done = S.days[t], q = queue(), due = q.filter(([, r]) => r.due <= t).length, wd = (t + 4) % 7;
-  $('today').innerHTML = `<section><h2>Daily challenge</h2><p>${done ? 'Solved. A new puzzle arrives at midnight.' : `Today: ${d.t}.`} ${n ? `Your streak is ${plural2(n, 'day')}.` : ''}</p>
+  return `<div class="today"><section><h2>Daily challenge</h2><p>${done ? 'Solved. A new puzzle arrives at midnight.' : `Today: ${d.t}.`} ${n ? `Your streak is ${plural2(n, 'day')}.` : ''}</p>
     <div class="week" role="img" aria-label="${[...Array(7)].filter((_, i) => S.days[t - i]).length} of the last 7 days solved">${[6, 5, 4, 3, 2, 1, 0].map(i => `<i class="${S.days[t - i] ? 'on' : ''}">${'SMTWTFS'[(wd - i + 7) % 7]}</i>`).join('')}</div><a class="go ${done ? 'quiet' : ''}" href="#daily">${done ? 'Look at it again' : 'Solve today’s puzzle'}</a></section>
-    <section><h2>Smart review</h2><p>${due ? `${plural2(due, 'level')} you found tricky ${due === 1 ? 'is' : 'are'} ready to try again.` : q.length ? `Next review in ${plural2(q[0][1].due - t, 'day')}. ${plural2(q.length, 'level')} waiting.` : 'Levels you struggle with come back here a day later, then after 3 and 7 days, until they stick.'}</p>${q.length ? `<a class="go ${due ? '' : 'quiet'}" href="#review">${due ? 'Start review' : 'Practise early'}</a>` : ''}</section>`;
-  const c = coll => { const f = flat.filter(x => (x.g.coll || x.g.id) === coll); return `${f.filter(x => S.done[x.id]).length} of ${f.length} done`; };
-  $('more').innerHTML = [
-    ['bugs', 'Fix the bug', 'Repair someone else’s broken code and learn to read errors.', c('bugs'), '#f0433a', '#1d1233'], ['predict', 'Predict the output', 'Ten quick rounds. Read the code and say what it prints.', S.best ? `Best score: ${S.best} of 10` : 'Play a round', '#ffc22e', '#1d1233'],
-    ['projects', 'Real-life projects', 'Build a bill splitter, a budget tracker and a password checker.', c('projects'), '#1d4bb5', '#fff'], ['builds', 'Build your own game', 'Make a guessing game or a quiz, step by step, then share it.', c('builds'), '#ff7ac0', '#1d1233'],
-    ['free-1', 'Free play', 'A blank page for trying out any idea.', 'Open it', '#1d1233', '#fff'], ['skills', 'Skill map and certificates', 'See what you’ve learned and what’s left.', `${flat.filter(x => S.done[x.id]).length} of ${flat.length - 1} levels solved`, '#6d3fa0', '#fff']
-  ].map(([to, t, p, s, bg, fg]) => `<a href="#${to}" style="background:${bg};color:${fg}"><h2>${t}</h2><p>${p}</p><span>${s}</span></a>`).join('');
+    <section><h2>Smart review</h2><p>${due ? `${plural2(due, 'level')} you found tricky ${due === 1 ? 'is' : 'are'} ready to try again.` : q.length ? `Next review in ${plural2(q[0][1].due - t, 'day')}. ${plural2(q.length, 'level')} waiting.` : 'Levels you struggle with come back here a day later, then after 3 and 7 days, until they stick.'}</p>${q.length ? `<a class="go ${due ? '' : 'quiet'}" href="#review">${due ? 'Start review' : 'Practise early'}</a>` : ''}</section></div>`;
+}
+function homeExtras() {
   $('foot').innerHTML = (synced ? 'Your progress is saved to your Claude account.' : atRisk() ? 'Your progress is saved in this browser. ' + riskText : 'Your progress is saved on this device.') + ' <a href="#progress">Back it up or move it</a>' + (atRisk() ? ' or <a href="#install">install the app</a>.' : '.');
   keepBanner();
 }
@@ -43,14 +39,14 @@ function homeExtras() {
 // Apps on the Home Screen or in the Dock are exempt. https://webkit.org/tracking-prevention/
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints > 1 || /Version\/[\d.]+ Safari/.test(navigator.userAgent));
-const atRisk = () => web && !installed();
+const atRisk = () => web && !native && !installed();
 const riskText = apple ? 'Safari can delete it if you don’t visit for about a week.' : 'It can be lost if your browser data is cleared.';
 const keepNote = () => atRisk() ? `<p class="keepline">Your progress is saved in this browser. ${riskText} <a href="#install">Install the app to keep it</a></p>` : '';
 function keepBanner() {
   const solvedAny = Object.keys(S.done).length, seen = store.get('kept', 0); $('keep').hidden = !(atRisk() && solvedAny && today() - seen >= 14);
   if ($('keep').hidden) return;
   $('keep').innerHTML = `<div class="wrap"><div><h2>Keep your progress</h2><p>It’s saved only in this browser. ${riskText} Installing the app ${apple ? 'prevents that' : 'makes that less likely'}, and a backup code lets you restore it anywhere.</p></div><div class="acts"><a class="go" href="#install">Install the app</a><button class="alt" id="kback">Copy a backup code</button><button class="alt" id="khide">Not now</button></div></div>`;
-  $('kback').onclick = e => copy(pack(JSON.stringify(S)), e.target); $('khide').onclick = () => { store.set('kept', today()); $('keep').hidden = true; };
+  $('kback').onclick = () => copy(pack(JSON.stringify(S))); $('khide').onclick = () => { store.set('kept', today()); $('keep').hidden = true; };
 }
 
 // ---- pages ----
@@ -59,19 +55,35 @@ const listOf = coll => el => {
   const gs = GAMES.filter(g => g.coll === coll);
   el.innerHTML = `<h1>${coll === 'projects' ? 'Real-life projects' : 'Build your own game'}</h1><p>${coll === 'projects' ? 'Small programs you could really use. Each step adds to the code you wrote in the last one.' : 'Go step by step. The last step is yours to change however you like, and you can send the result to a friend.'}</p>` + gs.map(g => `<h2>${g.title}</h2><p>${g.blurb}</p><div class="rows">${flat.filter(x => x.g === g).map((x, i) => row(x, i + 1)).join('')}</div>`).join('');
 };
+const count = coll => { const f = flat.filter(x => (x.g.coll || x.g.id) === coll); return `${f.filter(x => S.done[x.id]).length} of ${f.length} done`; };
+function practicePage(el) {
+  el.innerHTML = `<h1>Practice</h1>${todayPanel()}<div class="tiles">${[
+    ['bugs', 'Fix the bug', 'Repair someone else’s broken code and learn to read errors.', count('bugs'), 'red'], ['predict', 'Predict the output', 'Ten quick rounds. Read the code and say what it prints.', S.best ? `Best score: ${S.best} of 10` : 'Play a round', 'mango'],
+    ['projects', 'Real-life projects', 'Build a bill splitter, a budget tracker and a password checker.', count('projects'), 'blue'], ['builds', 'Build your own game', 'Make a guessing game or a quiz, step by step, then share it.', count('builds'), 'pink'],
+    ['free-1', 'Free play', 'A blank page for trying out any idea.', 'Open it', 'ink']
+  ].map(([to, t, p, s, c]) => `<a href="#${to}" class="${c}"><h2>${t}</h2><p>${p}</p><span>${s}</span></a>`).join('')}</div>`;
+}
 const PAGES = {
+  practice: practicePage,
   projects: listOf('projects'), builds: listOf('builds'),
   bugs(el) { el.innerHTML = '<h1>Fix the bug</h1><p>Programmers spend a lot of their time finding out why code doesn’t work. Run each one, read what goes wrong, then repair it.</p>' + TIERS.map((t, k) => `<h2>${t}</h2><div class="rows">${flat.filter(x => x.g.id === 'bugs' && x.l.tier === k).map(x => row(x, x.i + 1)).join('')}</div>`).join(''); },
   predict: el => whenPy(el, () => predictGame(el)), find: startQuiz, skills: skillMap, progress: progressPage,
+  privacy(el) {
+    el.innerHTML = `<h1>Privacy</h1><p>This app doesn’t collect any information about you. It has no adverts, no tracking and no sign-in.</p><h2>What’s saved</h2><p>Your progress, your code and the name you type on a certificate are saved ${synced ? 'to your Claude account' : 'only on this device'}, so you can carry on where you left off.</p><h2>What leaves your device</h2><p>Nothing, unless you choose to share it. A shared game link contains the code of that game. A progress code contains everything listed above, so only give it to people you trust. If you paste a question into an AI assistant, that company’s own privacy policy applies.</p>${web && !native ? '<h2>This website</h2><p>The site is hosted by GitHub Pages. GitHub may record visitors’ IP addresses for security, as its <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">documentation</a> explains.</p>' : ''}<h2>Deleting it</h2><p>${native ? 'Delete the app' : 'Clear this site’s data in your browser settings'} to remove everything that’s saved.</p>`;
+  },
   install(el) {
-    el.innerHTML = `<h1>Install the app</h1><p>It gets its own icon, opens full screen and works without internet.</p>${prompter ? '<button id="inst">Install now</button>' : ''}${Object.keys(S.done).length ? '<h2>First, bring your progress</h2><p>The installed app can start empty. Copy your code now, then open the app, tap “Back it up or move it” at the bottom of the home screen, and paste it in.</p><p><button id="icopy">Copy my progress code</button></p>' : ''}
+    el.innerHTML = `<h1>Install the app</h1><p>It gets its own icon, opens full screen and works without internet.</p>${prompter ? '<button id="inst">Install now</button>' : ''}${Object.keys(S.done).length ? '<h2>First, bring your progress</h2><p>The installed app can start empty. Copy your code now, then open the app, open Progress, tap “Back up or move your progress”, and paste it in.</p><p><button id="icopy">Copy my progress code</button></p>' : ''}
     <h2>iPhone or iPad</h2><p>Open this page in Safari. Tap Share, then Add to Home Screen. Safari can delete a website’s saved progress after about a week without a visit, but not an installed app’s.</p><h2>Android</h2><p>In Chrome, open the menu and tap Add to Home screen or Install app.</p><h2>Laptop</h2><p>In Chrome or Edge, click the install icon at the right of the address bar. In Safari on a Mac, choose File, then Add to Dock.</p>`;
-    if ($('icopy')) $('icopy').onclick = e => copy(pack(JSON.stringify(S)), e.target);
-    if (prompter) $('inst').onclick = async () => { prompter.prompt(); await prompter.userChoice; prompter = null; location.hash = 'home'; };
+    if ($('icopy')) $('icopy').onclick = () => copy(pack(JSON.stringify(S)));
+    if (prompter) $('inst').onclick = async () => { prompter.prompt(); await prompter.userChoice; prompter = null; go('home'); };
   }
 };
 let prompter = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompter = e; });
-function whenPy(el, f) { if (py) return f(); el.innerHTML = '<p>Loading Python…</p>'; addEventListener('pyready', () => { if (!$('page').hidden) f(); }, { once: true }); }
+function whenPy(el, f) {
+  if (py) return f(); const at = here(), h = `<h1>${nameOf(at)}</h1>`;
+  el.innerHTML = pyFailed ? `${h}<div class="notice bad" role="alert"><p>${NOPY}</p><button id="pyagain">Try again</button></div>` : `${h}<p class="wait" role="status">Loading Python…</p>`;
+  if (pyFailed) $('pyagain').onclick = () => { retryPy(); whenPy(el, f); }; else addEventListener('pystate', () => { if (here() === at) whenPy(el, f); }, { once: true });
+}
 
 function askOne(el, head, q, answer, done, skip) { // one multiple-choice question
   el.innerHTML = `${head}<pre class="snip">${hilite(q.code)}</pre><p><b>${q.ask || 'What does this print?'}</b></p><div class="opts">${q.opts.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('')}${skip ? '<button data-i="-1">I don’t know yet</button>' : ''}</div><div class="res" role="status"></div>`;
@@ -103,8 +115,8 @@ function startQuiz(el) {
 // ---- skill map and certificates ----
 function skillMap(el) {
   const tiers = TIERS.map((t, k) => { const c = core.filter(x => x.l.tier === k), n = c.filter(x => S.done[x.id]).length; if (n === c.length && !S.earned[k]) { S.earned[k] = today(); save('earned'); } return { t, k, n, all: c.length }; });
-  el.innerHTML = `<h1>Skill map</h1><p>Each bar fills as you solve levels that use that skill.</p>${SKILLS.map(s => { const n = s.ids.filter(i => S.done[i]).length, next = s.ids.find(i => !S.done[i]); return `<div class="skill"><b>${next ? `<a href="#${next}">${s.t}</a>` : s.t}</b><div role="img" aria-label="${n} of ${s.ids.length}"><u style="width:${n / s.ids.length * 100}%"></u></div><span>${n} of ${s.ids.length}</span></div>`; }).join('')}
-  <br><h2>Certificates</h2><p>There’s one for each difficulty. Solve all of that difficulty’s levels in the three games to earn it.</p><div class="acts">${tiers.map(x => x.n === x.all ? `<button data-k="${x.k}">${x.t}</button>` : `<button class="alt" disabled>${x.t}: ${x.n} of ${x.all}</button>`).join('')}</div><div id="certbox"></div>`;
+  el.innerHTML = `<h1>Skill map</h1><p>Each bar fills as you solve levels that use that skill.</p>${SKILLS.map(s => { const n = s.ids.filter(i => S.done[i]).length, next = s.ids.find(i => !S.done[i]); return `<${next ? `a href="#${next}"` : 'div'} class="skill"><b>${s.t}</b><i aria-hidden="true"><u style="width:${n / s.ids.length * 100}%"></u></i><span>${n} of ${s.ids.length}</span></${next ? 'a' : 'div'}>`; }).join('')}
+  <h2>Certificates</h2><p>There’s one for each difficulty. Solve all of that difficulty’s levels in the three games to earn it.</p><div class="acts">${tiers.map(x => x.n === x.all ? `<button data-k="${x.k}">${x.t}</button>` : `<button class="alt" disabled>${x.t}: ${x.n} of ${x.all}</button>`).join('')}</div><div id="certbox"></div><h2>Your progress</h2><div class="rows"><a href="#progress">Back up or move your progress</a>${web && !native ? '<a href="#install">Install the app</a>' : ''}<a href="#privacy">Privacy</a></div>`;
   el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => certificate(+b.dataset.k));
 }
 const dateOf = d => new Date(d * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -114,14 +126,10 @@ function certSvg(k) {
 }
 function certificate(k) {
   const box = $('certbox');
-  box.innerHTML = `<br><label for="cname">Name on the certificate</label><input id="cname" maxlength="60" autocomplete="name"><div class="cert"></div><div class="acts">${web ? '<button id="csave">Save as a picture</button>' : ''}</div>${web ? '' : '<p class="small">Take a screenshot to keep or share it.</p>'}`;
+  box.innerHTML = `<label for="cname">Name on the certificate</label><input id="cname" maxlength="60" autocomplete="name"><div class="cert"></div><div class="acts">${web ? `<button id="csave">${sheet ? 'Share or save the picture' : 'Save as a picture'}</button>` : ''}</div>${web ? '' : '<p class="small">Take a screenshot to keep or share it.</p>'}`;
   const draw = () => box.querySelector('.cert').innerHTML = certSvg(k); $('cname').value = S.name; draw(); $('cname').oninput = e => { S.name = e.target.value; save('name'); draw(); };
   if (web) $('csave').onclick = () => {
-    const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 2000; c.height = 1400; c.getContext('2d').drawImage(img, 0, 0, 2000, 1400); c.toBlob(async b => {
-      const f = new File([b], 'python-certificate.png', { type: 'image/png' });
-      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch {} return; }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    }); }; img.src = 'data:image/svg+xml,' + encodeURIComponent(certSvg(k).replace('<svg ', '<svg width="2000" height="1400" '));
+    const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 2000; c.height = 1400; c.getContext('2d').drawImage(img, 0, 0, 2000, 1400); c.toBlob(b => sharePicture(b, 'python-certificate.png')); }; img.src = 'data:image/svg+xml,' + encodeURIComponent(certSvg(k).replace('<svg ', '<svg width="2000" height="1400" '));
   };
   box.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
 }
@@ -129,7 +137,12 @@ function certificate(k) {
 // ---- sharing and moving progress ----
 const pack = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unpack = s => { try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))); } catch { return null; } };
-async function copy(text, btn) { const was = btn.textContent; try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Couldn’t copy'; } setTimeout(() => btn.textContent = was, 1800); }
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); } catch {
+    const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) return toast('Couldn’t copy');
+  }
+  toast('Copied');
+}
 // Keeps only what this app could have saved, since the text may come from anywhere.
 function tidy(d) {
   if (!d || typeof d !== 'object') return null; const o = {}, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).slice(0, 5000) : [], id = k => /^[\w:.-]{1,120}$/.test(k) && k !== '__proto__', int = v => Number.isInteger(v) && v >= 0;
@@ -147,9 +160,11 @@ function merge(raw) { // adds another device's progress to this one; the newer c
   S.best = Math.max(S.best, d.best); S.place = Math.max(S.place, d.place); S.name ||= d.name; return true;
 }
 function progressPage(el) {
-  el.innerHTML = `<h1>Back up or move your progress</h1><p>${synced ? 'In Claude, your progress already follows your account. Use this to move it to or from the website version.' : 'Copy this code and keep it somewhere safe, such as a note. To move, open the app on your other device and paste it in there. The two sets of progress are combined, so nothing is lost.'}</p><h2>From this device</h2><p><button id="pcopy">Copy my progress code</button></p><h2>To this device</h2><p><label for="pin">Paste a progress code</label><textarea class="t" id="pin" rows="3" spellcheck="false" autocapitalize="none"></textarea></p><p><button id="pload">Add this progress</button></p><p id="pres" role="status"></p>`;
-  $('pcopy').onclick = e => copy(pack(JSON.stringify(S)), e.target);
-  $('pload').onclick = () => { let d = null; try { d = JSON.parse(unpack($('pin').value.trim())); } catch {} const ok = d && merge(d); if (ok) save(...Object.keys(KEYS)); $('pres').textContent = ok ? `Added. You now have ${plural2(flat.filter(x => S.done[x.id]).length, 'level')} solved.` : 'That code doesn’t look right. Copy the whole code and try again.'; };
+  el.innerHTML = `<h1>Back up or move your progress</h1><p>${synced ? 'In Claude, your progress already follows your account. Use this to move it to or from the website version.' : 'Copy this code and keep it somewhere safe, such as a note. To move, open the app on your other device and paste it in there. The two sets of progress are combined, so nothing is lost.'}</p><h2>From this device</h2><p><button id="pcopy">Copy my progress code</button></p><h2>To this device</h2><p><label for="pin">Paste a progress code</label><textarea class="t" id="pin" rows="3" spellcheck="false" autocapitalize="none" aria-describedby="pres"></textarea></p><p id="pres" role="status"></p><p><button id="pload" disabled>Add this progress</button></p>`;
+  $('pcopy').onclick = () => copy(pack(JSON.stringify(S)));
+  const tell = (cls, text) => { $('pres').className = cls; $('pres').textContent = text; $('pin').setAttribute('aria-invalid', cls === 'err'); };
+  $('pin').oninput = () => { $('pload').disabled = !$('pin').value.trim(); tell('', ''); };
+  $('pload').onclick = () => { let d = null; try { d = JSON.parse(unpack($('pin').value.trim())); } catch {} const ok = d && merge(d); if (ok) save(...Object.keys(KEYS)); tell(ok ? 'ok' : 'err', ok ? `Added. You now have ${plural2(flat.filter(x => S.done[x.id]).length, 'level')} solved.` : 'That code doesn’t look right. Copy the whole code and try again.'); };
 }
 
 // ---- tutor ----
@@ -159,16 +174,16 @@ const strip = h => { const d = document.createElement('div'); d.innerHTML = h ||
 const situation = () => { const { l } = cur; return `Level: ${l.t}\nLesson: ${strip(l.teach)}\nGoal: ${strip(l.goal) || 'No goal, free experimenting.'}\nCommands on offer: ${l.tools.join('   ')}\n\nTheir code now:\n${code.value.slice(0, 6000)}\n\nLast result: ${last && last.src === code.value ? (last.bad ? (last.bad.line ? `Line ${last.bad.line}: ` : '') + strip(last.bad.msg) : 'It ran correctly.') : 'Not run since the last change.'}`; };
 const rich = t => esc(t).replace(/&#96;/g, '`').replace(/```(?:python)?\n?([\s\S]*?)```/g, '<code>$1</code>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
 function openExtras(x) {
-  chat = []; $('tutor').hidden = true; x.f0 = (S.stats[x.id] || { f: 0 }).f; $('ask').hidden = x.g.id === 'shared'; $('share').hidden = !x.l.share; $('share').textContent = web ? 'Copy a link to share' : 'Copy the code to share';
+  chat = []; $('tutor').hidden = true; x.f0 = (S.stats[x.id] || { f: 0 }).f; $('ask').hidden = x.g.id === 'shared'; $('share').hidden = !x.l.share; $('share').textContent = !web ? 'Copy the code to share' : sheet ? 'Share it' : 'Copy a link to share';
   const ex = x.l.examples; $('examples').hidden = !ex; if (ex) $('examples').innerHTML = '<span class="small">Try an example:</span>' + Object.keys(ex).map(k => `<button data-e="${k}">${k}</button>`).join('');
 }
 $('examples').onclick = e => { const k = e.target.dataset.e; if (!k) return; replaceCode(cur.l.examples[k], 'The example replaced your code.'); };
-$('share').onclick = e => copy(web ? location.href.split('#')[0] + '#play-' + pack(code.value) : code.value, e.target);
+$('share').onclick = () => web ? shareLink((native ? SITE : location.href.split(/[?#]/)[0]) + '#play-' + pack(code.value), 'A Python game') : copy(code.value);
 $('ask').onclick = () => {
-  const t = $('tutor'); t.hidden = !t.hidden; if (t.hidden) return;
+  const t = $('tutor'); t.hidden = !t.hidden; if (t.hidden) return; setTimeout(() => t.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' }));
   t.innerHTML = sample ? `<div id="tlog"></div><form id="tform"><label for="tq">What are you stuck on? The tutor can see your code and gives nudges, not answers.</label><textarea class="t" id="tq" rows="2" placeholder="Why does it stop too early?"></textarea><button id="tgo">Ask</button></form>`
     : `<p><b>Ask an AI for a nudge</b></p><p>This copies your code, the goal and a request for hints rather than answers. Paste it into Claude or any other AI assistant.</p><p><button id="tcopy">Copy my question</button></p>`;
-  if (!sample) { $('tcopy').onclick = e => copy(TUTOR + '\n\n' + situation() + '\n\nMy question: what should I look at next?', e.target); return; }
+  if (!sample) { $('tcopy').onclick = () => copy(TUTOR + '\n\n' + situation() + '\n\nMy question: what should I look at next?'); return; }
   $('tform').onsubmit = async e => {
     e.preventDefault(); const q = $('tq').value.trim() || 'What should I look at next?', where = cur; $('tq').value = ''; $('tgo').disabled = true;
     const a = document.createElement('p'); a.className = 'a'; a.textContent = 'Thinking…'; const p = document.createElement('p'); p.className = 'q'; p.textContent = q; $('tlog').append(p, a);
@@ -196,7 +211,6 @@ async function connect() { // only inside Claude: the tutor, and progress that f
     if (!cur && !$('home').hidden) home();
   } catch {}
 }
-addEventListener('hashchange', route);
-route();
-window.claude?.hot?.ready?.(d => { if (d && (d.S || d.drafts)) { merge(d.S || d); route(); } });
+start();
+window.claude?.hot?.ready?.(d => { if (d && (d.S || d.drafts)) { merge(d.S || d); render('none'); } });
 if (window.claude && window.claude.use) connect();

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shows behind the system bars, and while the app opens. -->
+    <color name="bar">#2B1A50</color>
+    <color name="colorPrimary">#1D4BB5</color>
+    <color name="colorPrimaryDark">#1D1233</color>
+    <color name="colorAccent">#1D4BB5</color>
+</resources>
